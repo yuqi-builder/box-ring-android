@@ -7,13 +7,60 @@
 
 ## 产品定位与核心原则
 - **0 门槛开练**：零登录、零广告、零订阅墙、100% 本地离线运行（Google Play Data Safety `No data collected`）。
-- **审美观与 UE 降维打击**：柔光磨砂（Tactile Frosted Soft-UI）× 漆黑光泽主按钮 × 120Hz 物理弹簧动效 × `VibrationEffect` 线性马达触感编排。
-- **拳馆级声学引擎**：真实拳台铜铃 / 10 秒木棒敲击 + **独立提示音音量** + **Smart Ducking 智能压低并强制恢复**（绝不暂停或卡死用户的 Spotify / YouTube Music / 网易云音乐）。
-- **系统级锁屏保活**：`SystemClock.elapsedRealtime()` 零漂移计时 + **Foreground Service** + 锁屏常驻实时通知（含 **Android 16 Live Updates** 适配）。
+- **审美观与 UE 降维打击**：柔光磨砂（Tactile Frosted Soft-UI）× 漆黑光泽主按钮 × 120Hz 物理弹簧动效 × `VibrationEffect.Composition` 线性马达触感编排。
+- **拳馆级声学引擎**：预加载本地无损拳台铜铃 / 电子蜂鸣 / 10 秒木棒拍板 + **独立提示音音量** + **Smart Ducking 智能压低并强制恢复**（绝不暂停或卡死用户的 Spotify / YouTube Music / 网易云音乐）。
+- **系统级锁屏保活**：`SystemClock.elapsedRealtime()` 单调时钟零漂移计时 + **Foreground Service** + 锁屏常驻原生 Chronometer 实时通知（含 **Android 16 Live Updates** 适配）。
+- **全球 8 语言原生格斗词表**：English, 简体中文, 繁體中文, 日本語, Español, Français, Deutsch, Português (BR)。
+
+## 构建、测试与安装（Build, Test & Install）
+
+### 环境要求
+- **JDK**: 17 或 21（推荐 OpenJDK 21）
+- **Android SDK**: `compileSdk 36` / `targetSdk 36` / `minSdk 26` / `build-tools 35.0.0`
+- **Gradle Wrapper**: 已内置 Gradle `8.11.1`（`./gradlew`）
+
+### 常用命令
+
+```bash
+# 1. 运行全部 JVM 单元测试（覆盖 6 态状态机与所有边界条件）
+./gradlew testDebugUnitTest
+
+# 2. 编译 Debug APK
+./gradlew assembleDebug
+# 产物路径：app/build/outputs/apk/debug/app-debug.apk
+
+# 3. 通过 ADB 安装到已连接的真机或模拟器
+./gradlew installDebug
+# 或直接安装产物：
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+# 4. 编译混淆压缩后的 Release APK（需配置签名）
+./gradlew assembleRelease
+```
+
+## 工程结构（Architecture Overview）
+
+```text
+app/src/main/java/com/boxring/timer/
+├── BoxRingApplication.kt             # 全局引擎、声学、触感、DataStore 与事件总线接线
+├── MainActivity.kt                   # Edge-to-Edge 沉浸栏 + FLAG_KEEP_SCREEN_ON 生命周期管理
+├── domain/
+│   ├── model/                        # BoutPhase, RoundConfig, TrainingPreset (5套预设), AppSettings
+│   └── engine/                       # MonotonicClock, BoutTimerEngine (StateFlow 零漂移状态机)
+├── service/                          # BoutForegroundService (mediaPlayback), BoutNotificationBuilder (Android 16 Live Updates)
+├── audio/                            # AcousticEngine (SoundPool), SmartDuckingManager (短窗焦点申请与强制释放)
+├── haptics/                          # HapticsEngine (API 30+ Primitives + API 26–29 降级波形)
+├── data/                             # LocalConfigRepository (DataStore + kotlinx.serialization)
+└── ui/
+    ├── theme/                        # RingTokens (design-tokens.json 1:1), RingTypography (Red Hat Mono tnum/zero)
+    ├── components/                   # FrostedSurface, AmbientMistBackground, ShockwaveOverlay, DualActionPauseButton
+    ├── stage/                        # MainStageScreen, TopBar, HeroTimerCard, ContractingBottomDock
+    ├── wheel/                        # DecoupledWheelSheet (单维解耦吸附滚轮)
+    ├── settings/                     # SettingsDrawer (5 卡设置抽屉)
+    └── perround/                     # PerRoundPlanScreen (45ms 交错进场单回合编排)
+```
 
 ## 完整研发文档导航（Build-Ready Specs）
-
-开始编码前，请按顺序完整阅读以下定版文档（全部视觉、状态机、弹簧参数、声学与边界条件均已锁死，可直接按文档 1:1 落地）：
 
 | 文档 | 内容说明 |
 | :--- | :--- |
@@ -32,5 +79,5 @@
 - [x] 全球竞品调研与核心痛点梳理
 - [x] 7 屏柔光磨砂视觉定稿与可交互 UE 动效实验室定版
 - [x] 产品、设计、动效与 Android 原生架构规范归档
-- [ ] Android Jetpack Compose 原生工程落地与真机 120Hz 调优
-- [ ] Google Play 封闭测试与全球 8 语言正式发布
+- [x] Android Jetpack Compose v1.0 原生工程落地（完整 7 屏 + 单调时钟引擎 + 声学 Smart Ducking + Haptics + 前台锁屏通知 + 8 语言 + 单元测试 & CI）
+- [ ] 真机 120Hz 回归验收与 Google Play 封闭测试发布
